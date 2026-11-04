@@ -1,0 +1,4 @@
+First release of Little Wins.
+- Choose a mini task from starter collections or add your own.
+- Get local notifications with a randomly selected enabled task.
+- Set random reminder intervals from 2 to 30 minutes.

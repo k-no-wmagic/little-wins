@@ -1,0 +1,13 @@
+Little Wins helps you turn a long to-do list into one small next step.
+
+Choose from starter task collections or add your own mini tasks. When a reminder arrives, Little Wins can pick an enabled task at random so you can focus on one thing at a time.
+
+WHAT YOU CAN DO
+• Browse starter collections of short tasks
+• Add, enable, or disable your own tasks
+• Pick another task whenever you like
+• Mark tasks done or skip them
+• See your completed-task count
+• Choose a random reminder interval from 2 to 30 minutes
+
+Your task list and progress are stored on your device. Notifications are scheduled locally by Android. You can pause reminders or change their interval in the app.
