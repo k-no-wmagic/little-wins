@@ -19,6 +19,7 @@ Notifications use Android's inexact scheduling option so the app does not ask fo
 
 ```bash
 source "$HOME/.nvm/nvm.sh"
+npm ci
 npm run dev
 ```
 
@@ -42,4 +43,8 @@ The Android project has been generated and synced. Open it in Android Studio to 
 
 ## F-Droid
 
-This project has an MIT license and an initial F-Droid preparation checklist in [F-DROID.md](F-DROID.md). It is not yet submitted to or accepted by F-Droid. The complete source must be published in a public Git repository, and an F-Droid build recipe must be verified for this Node/npm + Capacitor project.
+This project is MIT licensed. An F-Droid inclusion request (!56380) was closed
+on 2026-11-09, and the app is not currently listed. See [F-DROID.md](F-DROID.md)
+for the reasons and what remains before reapplying. The source is public at
+https://github.com/k-no-wmagic/little-wins, but the F-Droid build recipe has
+not yet been verified.

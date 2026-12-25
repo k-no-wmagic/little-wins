@@ -1,0 +1,1 @@
+Personal tasks can now be removed from My tasks, with a confirmation first.
