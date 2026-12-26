@@ -1,3 +1,4 @@
+import { registerPlugin } from '@capacitor/core';
 import { extraTasks } from './extra-tasks.js';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -66,19 +67,26 @@ function logPanel(){
 }
 
 // Win and Skip buttons on reminders
-async function handleReminderAction({actionId,notification}){
-  if(actionId!=='win'&&actionId!=='skip')return;
-  await LocalNotifications.removeDeliveredNotifications({notifications:[{id:notification.id,title:notification.title,body:notification.body}]}).catch(()=>{});
-  const task=state.tasks.find(t=>t.id===notification.extra?.taskId);
-  const now=new Date();
-  if(state.lastDay!==now.toDateString()){state.done=0;state.seen=[];state.lastDay=now.toDateString()}
-  const entry={title:task?.title||notification.body,emoji:task?.emoji};
-  if(actionId==='skip')entry.skipped=true;else state.done++;
-  (state.history[dayKey(now)]??=[]).push(entry);
+const WinInbox=registerPlugin('WinInbox');
+async function collectReminderActions(){
+  const {items}=await WinInbox.drain();
+  if(!items.length)return;
+  const today=new Date().toDateString();
+  if(state.lastDay!==today){state.done=0;state.seen=[];state.lastDay=today}
+  for(const item of items){
+    const at=new Date(item.at);
+    const task=state.tasks.find(t=>t.id===item.taskId);
+    const entry={title:task?.title||item.title,emoji:task?.emoji};
+    if(item.action==='skip')entry.skipped=true;else if(at.toDateString()===today)state.done++;
+    (state.history[dayKey(at)]??=[]).push(entry);
+  }
   save();
-  showToast(actionId==='win'?'Win logged ✨':'Skipped');
+  $('doneCount').textContent=state.done;
 }
 if(Capacitor.isNativePlatform()){
   LocalNotifications.registerActionTypes({types:[{id:'task-actions',actions:[{id:'win',title:'Win'},{id:'skip',title:'Skip'}]}]}).catch(console.error);
-  LocalNotifications.addListener('localNotificationActionPerformed',handleReminderAction);
+  const collect=()=>collectReminderActions().catch(console.error);
+  WinInbox.addListener('changed',collect);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)collect()});
+  collect();
 }
