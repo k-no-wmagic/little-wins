@@ -3,3 +3,12 @@
 @media(max-width:600px){.app-shell{padding:0 21px}.topbar{height:65px}.hero{padding:37px 0 25px}.hero h1{font-size:47px}.lede{font-size:13px;margin-top:13px}.task-card{padding:19px 19px 17px;min-height:252px;border-radius:19px}.task-content{padding:13px 0 22px}.task-content h2{font-size:27px}.task-content p{font-size:12px}.actions{gap:8px}.button{height:47px;padding:0 14px;font-size:12px}.button-primary{min-width:138px}.progress-row{margin-bottom:36px;padding:13px}.category-list{grid-template-columns:repeat(2,1fr);gap:9px}.category-card{min-height:87px;padding:12px}.category-card .cat-icon{margin-bottom:7px}.section-heading h3{font-size:22px}.bottom-note{margin-bottom:100px}.bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;justify-content:space-around;background:#fbfaf6ed;backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:9px 15px calc(9px + env(safe-area-inset-bottom));z-index:4}.nav-item{border:0;background:none;color:#8a9489;font:500 9px system-ui;display:grid;gap:3px;justify-items:center;min-width:68px}.nav-item span{font-size:19px;line-height:20px}.nav-item.active{color:var(--green);font-weight:700}}
 .interval-row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.interval-field{display:grid;gap:5px;font-size:10px;color:var(--muted)}.interval-field input{width:88px;border:1px solid var(--line);padding:10px;border-radius:9px;background:#fff;color:var(--ink);font:13px system-ui}.interval-to{padding-bottom:10px;color:var(--muted);font-size:12px}.interval-toggle{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:11px}
 .task-list-copy{flex:1;cursor:pointer}.remove-task{flex:0 0 30px;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:#fffefa;color:#805c50;font:500 20px/1 system-ui;cursor:pointer}.remove-task:hover,.remove-task:focus-visible{background:#f5e8e3;border-color:#d7b9ad}.remove-task:focus-visible,.list-check:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+.log-day{font-size:12px;margin:10px 0 0}
+.task-content p:empty{display:none}
+
+/* system bars */
+:root{--top-inset:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--bottom-inset:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+.app-shell{padding-top:var(--top-inset)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--top-inset);background:var(--paper);z-index:4}
+@media(max-width:600px){.bottom-nav{padding-bottom:calc(9px + var(--bottom-inset))}}
