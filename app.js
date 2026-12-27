@@ -121,10 +121,10 @@ function addRoutineSection(){
 if(!state.routine){reminderPanel();state.routine=routineValues();save()}
 
 const GROUPS={
-  'Head and hands':['Eyes','Jaw','Neck','Shoulders','Wrists','Fingers','Hands'],
-  'Body and movement':['Move a little','Spine','Core','Hips','Knees','Legs','Ankles','Feet','Posture','Balance','Mobility','Micro-mobility'],
-  'Calm and breathe':['Feel good','Make a moment','Breathing','Grounding','Relaxation','Anxiety'],
-  'My day':['My tasks','Reset','Clear your space']
+  'Unwind':['Eyes','Jaw','Neck','Shoulders','Wrists','Fingers','Hands'],
+  'Move':['Move a little','Spine','Core','Hips','Knees','Legs','Ankles','Feet','Posture','Balance','Mobility','Micro-mobility'],
+  'Breathe':['Feel good','Make a moment','Breathing','Grounding','Relaxation','Anxiety'],
+  'Reset':['My tasks','Reset','Clear your space']
 };
 const openGroups=new Set();
 function groupTasks(){
@@ -132,7 +132,7 @@ function groupTasks(){
   if(!list)return;
   const rows=[...list.querySelectorAll('.task-list-item')];
   const names=Object.keys(GROUPS);
-  const groupOf=row=>{const c=state.tasks[+row.querySelector('.list-check').dataset.index].category;return names.find(n=>GROUPS[n].includes(c))||'My day'};
+  const groupOf=row=>{const c=state.tasks[+row.querySelector('.list-check').dataset.index].category;return names.find(n=>GROUPS[n].includes(c))||'Reset'};
   for(const name of names){
     const mine=rows.filter(r=>groupOf(r)===name);
     const box=document.createElement('details'),title=document.createElement('summary'),all=document.createElement('input'),text=document.createElement('span');
