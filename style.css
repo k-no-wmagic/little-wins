@@ -12,3 +12,5 @@
 .app-shell{padding-top:var(--top-inset)}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--top-inset);background:var(--paper);z-index:4}
 @media(max-width:600px){.bottom-nav{padding-bottom:calc(9px + var(--bottom-inset))}}
+
+.routine label{display:flex;gap:8px;align-items:center;margin:8px 0}.routine .days{display:flex;flex-wrap:wrap;gap:4px 12px}
