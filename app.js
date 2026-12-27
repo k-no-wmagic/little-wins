@@ -52,7 +52,7 @@ async function syncDeviceNotifications(requestPermission=false){
 }
 function renderCategories(){const box=$('categoryList');box.innerHTML='';Object.entries(categories).forEach(([name,c])=>{let b=document.createElement('button');b.className='category-card';b.style.background=`linear-gradient(140deg,${c.tint},#fffefa 75%)`;b.innerHTML=`<span class="cat-icon">${c.icon}</span><strong>${name}</strong>`;b.onclick=()=>nextTask(name);box.appendChild(b)})}
 function openDialog(title,eyebrow,html){$('dialogTitle').textContent=title;$('dialogEyebrow').textContent=eyebrow;$('dialogBody').innerHTML=html;$('panelDialog').showModal()}
-function taskPanel(){let rows=state.tasks.map((t,i)=>`<div class="task-list-item"><span class="mini-emoji" aria-hidden="true">${t.emoji}</span><label class="task-list-copy" for="task-${i}"><b>${esc(t.title)}</b><small>${esc(t.category)} · ${t.duration.toLowerCase()}</small></label><input class="list-check" id="task-${i}" type="checkbox" data-index="${i}" ${t.active?'checked':''} aria-label="Include ${esc(t.title)}">${t.custom?`<button class="remove-task" type="button" data-index="${i}" aria-label="Remove ${esc(t.title)}">×</button>`:''}</div>`).join('');openDialog('Your little list','MAKE IT YOURS',`<div class="task-list">${rows}</div><form class="add-form" id="addForm"><input id="newTask" maxlength="70" placeholder="Add your own tiny task…" required><button type="submit">Add</button></form>`);document.querySelectorAll('.list-check').forEach(c=>c.onchange=()=>{state.tasks[+c.dataset.index].active=c.checked;save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false)});document.querySelectorAll('.remove-task').forEach(b=>b.onclick=()=>{const index=Number(b.dataset.index);const task=state.tasks[index];if(!task?.custom||!window.confirm(`Remove “${task.title}” from your list?`))return;state.tasks.splice(index,1);state.seen=state.seen.filter(id=>id!==task.id);const wasCurrent=current?.id===task.id;if(wasCurrent)current=null;save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false);if(wasCurrent)nextTask();taskPanel();showToast('Removed from your list')});$('addForm').onsubmit=e=>{e.preventDefault();let title=$('newTask').value.trim();if(!title)return;state.tasks.push({id:`custom-${Date.now()}`,title,detail:'Your own little win, at your own pace.',duration:'2 MINUTES',emoji:'✨',category:'My tasks',active:true,custom:true});save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false);taskPanel();showToast('Added to your list ✨')}}
+function taskPanel(){queueMicrotask(groupTasks);let rows=state.tasks.map((t,i)=>`<div class="task-list-item"><span class="mini-emoji" aria-hidden="true">${t.emoji}</span><label class="task-list-copy" for="task-${i}"><b>${esc(t.title)}</b><small>${esc(t.category)} · ${t.duration.toLowerCase()}</small></label><input class="list-check" id="task-${i}" type="checkbox" data-index="${i}" ${t.active?'checked':''} aria-label="Include ${esc(t.title)}">${t.custom?`<button class="remove-task" type="button" data-index="${i}" aria-label="Remove ${esc(t.title)}">×</button>`:''}</div>`).join('');openDialog('Your little list','MAKE IT YOURS',`<div class="task-list">${rows}</div><form class="add-form" id="addForm"><input id="newTask" maxlength="70" placeholder="Add your own tiny task…" required><button type="submit">Add</button></form>`);document.querySelectorAll('.list-check').forEach(c=>c.onchange=()=>{state.tasks[+c.dataset.index].active=c.checked;save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false)});document.querySelectorAll('.remove-task').forEach(b=>b.onclick=()=>{const index=Number(b.dataset.index);const task=state.tasks[index];if(!task?.custom||!window.confirm(`Remove “${task.title}” from your list?`))return;state.tasks.splice(index,1);state.seen=state.seen.filter(id=>id!==task.id);const wasCurrent=current?.id===task.id;if(wasCurrent)current=null;save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false);if(wasCurrent)nextTask();taskPanel();showToast('Removed from your list')});$('addForm').onsubmit=e=>{e.preventDefault();let title=$('newTask').value.trim();if(!title)return;state.tasks.push({id:`custom-${Date.now()}`,title,detail:'Your own little win, at your own pace.',duration:'2 MINUTES',emoji:'✨',category:'My tasks',active:true,custom:true});save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false);taskPanel();showToast('Added to your list ✨')}}
 function reminderPanel(){queueMicrotask(addRoutineSection);const prefs=state.randomNotifications;openDialog('Random task nudges','YOUR RHYTHM',`<div class="reminder-card"><h3>A task, at a random moment</h3><p>We’ll pick an active task at random, then send the next nudge after a random gap in this range.</p><div class="interval-row"><label class="interval-field">Minimum gap<input type="number" min="2" max="30" value="${prefs.minMinutes}" data-min-gap></label><span class="interval-to">to</span><label class="interval-field">Maximum gap<input type="number" min="2" max="30" value="${prefs.maxMinutes}" data-max-gap></label><label class="interval-toggle">On <input class="toggle" type="checkbox" data-random-enabled ${prefs.enabled?'checked':''}></label></div></div><button class="save-button" id="saveReminders">Save reminder settings</button><p style="font-size:10px;color:#879187;line-height:1.5">The Android app queues 400 upcoming random nudges and refreshes the queue when you open the app. Battery settings may delay notifications slightly.</p>`);$('saveReminders').onclick=async()=>{const min=Number(document.querySelector('[data-min-gap]').value);const max=Number(document.querySelector('[data-max-gap]').value);if(!Number.isInteger(min)||!Number.isInteger(max)||min<2||max>30||min>=max){showToast('Choose a range from 2 to 30 minutes');return}state.randomNotifications={enabled:document.querySelector('[data-random-enabled]').checked,minMinutes:min,maxMinutes:max};state.randomNotificationsConfigured=true;save();const ok=await syncDeviceNotifications(true);$('panelDialog').close();if(!Capacitor.isNativePlatform())showToast('Saved. Alerts work in the Android app.');else showToast(ok?(state.randomNotifications.enabled?'Random task nudges are set ✨':'Reminders are off'):'Allow notifications in Android settings to receive nudges')}}
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 document.addEventListener('DOMContentLoaded',()=>{let d=new Date();$('todayLabel').textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}).toUpperCase();renderCategories();$('shuffleBtn').onclick=()=>nextTask();$('skipBtn').onclick=()=>nextTask(current?.category==='My tasks'?null:current?.category||null);$('doneBtn').onclick=()=>{if(!current)return;state.done++;(state.history[dayKey(new Date())]??=[]).push({title:current.title,emoji:current.emoji});showToast('That counts. Nice work ✨');nextTask(current.category==='My tasks'?null:current.category)};$('allTasksBtn').onclick=taskPanel;$('tasksNav').onclick=taskPanel;$('logNav').onclick=logPanel;$('remindersNav').onclick=reminderPanel;$('settingsOpen').onclick=reminderPanel;$('dialogClose').onclick=()=>$('panelDialog').close();$('panelDialog').addEventListener('click',e=>{if(e.target===$('panelDialog'))$('panelDialog').close()});save();nextTask();if(state.randomNotificationsConfigured)syncDeviceNotifications(false)});
@@ -119,3 +119,38 @@ function addRoutineSection(){
 }
 // ask once, on first launch
 if(!state.routine){reminderPanel();state.routine=routineValues();save()}
+
+const GROUPS={
+  'Head and hands':['Eyes','Jaw','Neck','Shoulders','Wrists','Fingers','Hands'],
+  'Body and movement':['Move a little','Spine','Core','Hips','Knees','Legs','Ankles','Feet','Posture','Balance','Mobility','Micro-mobility'],
+  'Calm and breathe':['Feel good','Make a moment','Breathing','Grounding','Relaxation','Anxiety'],
+  'My day':['My tasks','Reset','Clear your space']
+};
+const openGroups=new Set();
+function groupTasks(){
+  const list=$('dialogBody').querySelector('.task-list');
+  if(!list)return;
+  const rows=[...list.querySelectorAll('.task-list-item')];
+  const names=Object.keys(GROUPS);
+  const groupOf=row=>{const c=state.tasks[+row.querySelector('.list-check').dataset.index].category;return names.find(n=>GROUPS[n].includes(c))||'My day'};
+  for(const name of names){
+    const mine=rows.filter(r=>groupOf(r)===name);
+    const box=document.createElement('details'),title=document.createElement('summary'),all=document.createElement('input'),text=document.createElement('span');
+    box.className='task-group';box.open=openGroups.has(name);
+    box.ontoggle=()=>box.open?openGroups.add(name):openGroups.delete(name);
+    all.type='checkbox';all.setAttribute('aria-label',`Include all of ${name}`);
+    const refresh=()=>{
+      const on=mine.filter(r=>r.querySelector('.list-check').checked).length;
+      all.checked=on>0&&on===mine.length;all.indeterminate=on>0&&on<mine.length;
+      text.textContent=`${name} (${on}/${mine.length})`;
+    };
+    all.onclick=e=>e.stopPropagation();
+    all.onchange=()=>{
+      for(const row of mine){const c=row.querySelector('.list-check');c.checked=all.checked;state.tasks[+c.dataset.index].active=all.checked}
+      refresh();save();
+      if(state.randomNotificationsConfigured)syncDeviceNotifications(false);
+    };
+    box.addEventListener('change',refresh);
+    title.append(all,text);box.append(title,...mine);list.append(box);refresh();
+  }
+}

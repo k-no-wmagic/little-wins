@@ -1,5 +1,5 @@
 // Which tasks suit a given moment
-export const JOBS={sitting:'Mostly sitting',standing:'Mostly standing',physical:'Physical work',driving:'Driving',home:'At home'};
+export const JOBS={sitting:'Mostly sitting',standing:'Mostly standing',physical:'Physical work',home:'At home'};
 const anywhere=['Breathing','Eyes','Jaw','Relaxation','Grounding','Anxiety','My tasks'];
 const sets={
   sitting:['Feel good','Move a little','Clear your space','Neck','Shoulders','Wrists','Fingers','Hands','Posture','Spine','Hips','Knees','Legs','Ankles','Reset','Micro-mobility'],
@@ -25,10 +25,7 @@ export function tasksFor(r,tasks,at){
   if(!r?.saved)return tasks;
   const when=period(r,at);
   if(when==='sleep')return [];
-  if(when==='free'||!r.jobs.length||r.jobs.includes('home'))return tasks;
-  if(r.jobs.includes('driving'))return tasks
-    .filter(t=>['Breathing','Shoulders','Neck','Wrists','Jaw'].includes(t.category)&&!/eyes|look|close|backbend/i.test(t.title))
-    .map(t=>({...t,title:'When parked: '+t.title}));
+  if(when==='free'||!r.jobs.some(j=>JOBS[j])||r.jobs.includes('home'))return tasks;
   const ok=new Set([...anywhere,...r.jobs.flatMap(j=>sets[j]||[])]);
   return tasks.filter(t=>ok.has(t.category)&&!floor.test(t.title));
 }
