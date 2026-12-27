@@ -14,3 +14,20 @@ if (!code.includes('WinActionReceiver')) {
                 }`);
   fs.writeFileSync(file, code);
 }
+
+let kotlin = fs.readFileSync(file, 'utf8');
+if (!kotlin.includes('emojiBitmap')) {
+  const icon = 'mBuilder.setLargeIcon(localNotification.resolveLargeIcon(context))';
+  if (!kotlin.includes(icon)) throw new Error('Notification plugin changed; update the emoji patch');
+  kotlin = kotlin.replace(icon, `val emoji = try {
+            org.json.JSONObject(localNotification.source ?: "{}").optJSONObject("extra")?.optString("emoji").orEmpty()
+        } catch (e: org.json.JSONException) { "" }
+        val emojiBitmap = if (emoji.isEmpty()) null else android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888).also {
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.textSize = 100f
+            paint.textAlign = android.graphics.Paint.Align.CENTER
+            android.graphics.Canvas(it).drawText(emoji, 64f, 64f - (paint.ascent() + paint.descent()) / 2, paint)
+        }
+        mBuilder.setLargeIcon(emojiBitmap ?: localNotification.resolveLargeIcon(context))`);
+  fs.writeFileSync(file, kotlin);
+}
