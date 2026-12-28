@@ -23,6 +23,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run android:sync
+      - name: Use my signing key
+        env:
+          KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          test -n "$KEYSTORE" || { echo "Add the DEBUG_KEYSTORE secret first"; exit 1; }
+          mkdir -p ~/.android
+          echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
       - run: ./gradlew assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v7
