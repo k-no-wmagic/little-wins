@@ -36,4 +36,10 @@ public class WinInboxPlugin extends Plugin {
             call.reject("Could not read reminder actions", e);
         }
     }
+
+    @com.getcapacitor.PluginMethod
+    public void setWidget(PluginCall call) {
+        WinWidget.save(getContext(), call.getArray("tasks", new JSArray()).toString());
+        call.resolve();
+    }
 }

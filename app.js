@@ -41,7 +41,7 @@ async function syncDeviceNotifications(requestPermission=false){
     for(let slot=0;notifications.length<400&&slot<3000;slot++){
       const gap=minimum+Math.floor(Math.random()*(maximum-minimum+1));
       at=new Date(at.getTime()+gap*60*1000);
-      const suitable=tasksFor(state.routine,active,at);if(!suitable.length)continue;
+      const suitable=at<(state.pausedUntil||0)?[]:tasksFor(state.routine,active,at);if(!suitable.length)continue;
       const choices=suitable.length>1?suitable.filter(t=>t.id!==previousTaskId):suitable;
       const task=choices[Math.floor(Math.random()*choices.length)];previousTaskId=task.id;
       notifications.push({id:reminderIdStart+notifications.length,title:'A little win for you',body:task.title,schedule:{at},isExactNotification:false,actionTypeId:'task-actions',extra:{taskId:task.id,emoji:task.emoji||'✨'}});
@@ -55,7 +55,7 @@ const GROUP_CARDS={Unwind:{icon:'🟣',tint:'#e8eee0'},Move:{icon:'🟠',tint:'#
 function renderCategories(){const box=$('categoryList');box.innerHTML='';Object.entries(GROUP_CARDS).forEach(([name,c])=>{let b=document.createElement('button');b.className='category-card';b.style.background=`linear-gradient(140deg,${c.tint},#fffefa 75%)`;b.innerHTML=`<span class="cat-icon">${c.icon}</span><strong>${name}</strong>`;b.onclick=()=>nextTask(name);box.appendChild(b)})}
 function openDialog(title,eyebrow,html){$('dialogTitle').textContent=title;$('dialogEyebrow').textContent=eyebrow;$('dialogBody').innerHTML=html;$('panelDialog').showModal()}
 function taskPanel(){queueMicrotask(groupTasks);let rows=state.tasks.map((t,i)=>`<div class="task-list-item"><span class="mini-emoji" aria-hidden="true">${t.emoji}</span><label class="task-list-copy" for="task-${i}"><b>${esc(t.title)}</b><small>${esc(t.category)} · ${t.duration.toLowerCase()}</small></label><input class="list-check" id="task-${i}" type="checkbox" data-index="${i}" ${t.active?'checked':''} aria-label="Include ${esc(t.title)}">${t.custom?`<button class="remove-task" type="button" data-index="${i}" aria-label="Remove ${esc(t.title)}">×</button>`:''}</div>`).join('');openDialog('Your little list','MAKE IT YOURS',`<div class="task-list">${rows}</div><form class="add-form" id="addForm"><input id="newTask" maxlength="70" placeholder="Add your own tiny task…" required><button type="submit">Add</button></form>`);document.querySelectorAll('.list-check').forEach(c=>c.onchange=()=>{state.tasks[+c.dataset.index].active=c.checked;save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false)});document.querySelectorAll('.remove-task').forEach(b=>b.onclick=()=>{const index=Number(b.dataset.index);const task=state.tasks[index];if(!task?.custom||!window.confirm(`Remove “${task.title}” from your list?`))return;state.tasks.splice(index,1);state.seen=state.seen.filter(id=>id!==task.id);const wasCurrent=current?.id===task.id;if(wasCurrent)current=null;save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false);if(wasCurrent)nextTask();taskPanel();showToast('Removed from your list')});$('addForm').onsubmit=e=>{e.preventDefault();let title=$('newTask').value.trim();if(!title)return;state.tasks.push({id:`custom-${Date.now()}`,title,detail:'Your own little win, at your own pace.',duration:'2 MINUTES',emoji:'✨',category:'My tasks',active:true,custom:true});save();if(state.randomNotificationsConfigured)syncDeviceNotifications(false);taskPanel();showToast('Added to your list ✨')}}
-function reminderPanel(){queueMicrotask(addRoutineSection);const prefs=state.randomNotifications;openDialog('Random task nudges','YOUR RHYTHM',`<div class="reminder-card"><h3>A task, at a random moment</h3><p>We’ll pick an active task at random, then send the next nudge after a random gap in this range.</p><div class="interval-row"><label class="interval-field">Minimum gap<input type="number" min="2" max="30" value="${prefs.minMinutes}" data-min-gap></label><span class="interval-to">to</span><label class="interval-field">Maximum gap<input type="number" min="2" max="30" value="${prefs.maxMinutes}" data-max-gap></label><label class="interval-toggle">On <input class="toggle" type="checkbox" data-random-enabled ${prefs.enabled?'checked':''}></label></div></div><button class="save-button" id="saveReminders">Save reminder settings</button><p style="font-size:10px;color:#879187;line-height:1.5">The Android app queues 400 upcoming random nudges and refreshes the queue when you open the app. Battery settings may delay notifications slightly.</p>`);$('saveReminders').onclick=async()=>{const min=Number(document.querySelector('[data-min-gap]').value);const max=Number(document.querySelector('[data-max-gap]').value);if(!Number.isInteger(min)||!Number.isInteger(max)||min<2||max>30||min>=max){showToast('Choose a range from 2 to 30 minutes');return}state.randomNotifications={enabled:document.querySelector('[data-random-enabled]').checked,minMinutes:min,maxMinutes:max};state.randomNotificationsConfigured=true;save();const ok=await syncDeviceNotifications(true);$('panelDialog').close();if(!Capacitor.isNativePlatform())showToast('Saved. Alerts work in the Android app.');else showToast(ok?(state.randomNotifications.enabled?'Random task nudges are set ✨':'Reminders are off'):'Allow notifications in Android settings to receive nudges')}}
+function reminderPanel(){queueMicrotask(addRoutineSection);queueMicrotask(addExtras);const prefs=state.randomNotifications;openDialog('Random task nudges','YOUR RHYTHM',`<div class="reminder-card"><h3>A task, at a random moment</h3><p>We’ll pick an active task at random, then send the next nudge after a random gap in this range.</p><div class="interval-row"><label class="interval-field">Minimum gap<input type="number" min="2" max="30" value="${prefs.minMinutes}" data-min-gap></label><span class="interval-to">to</span><label class="interval-field">Maximum gap<input type="number" min="2" max="30" value="${prefs.maxMinutes}" data-max-gap></label><label class="interval-toggle">On <input class="toggle" type="checkbox" data-random-enabled ${prefs.enabled?'checked':''}></label></div></div><button class="save-button" id="saveReminders">Save reminder settings</button><p style="font-size:10px;color:#879187;line-height:1.5">The Android app queues 400 upcoming random nudges and refreshes the queue when you open the app. Battery settings may delay notifications slightly.</p>`);$('saveReminders').onclick=async()=>{const min=Number(document.querySelector('[data-min-gap]').value);const max=Number(document.querySelector('[data-max-gap]').value);if(!Number.isInteger(min)||!Number.isInteger(max)||min<2||max>30||min>=max){showToast('Choose a range from 2 to 30 minutes');return}state.randomNotifications={enabled:document.querySelector('[data-random-enabled]').checked,minMinutes:min,maxMinutes:max};state.randomNotificationsConfigured=true;save();const ok=await syncDeviceNotifications(true);$('panelDialog').close();if(!Capacitor.isNativePlatform())showToast('Saved. Alerts work in the Android app.');else showToast(ok?(state.randomNotifications.enabled?'Random task nudges are set ✨':'Reminders are off'):'Allow notifications in Android settings to receive nudges')}}
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 document.addEventListener('DOMContentLoaded',()=>{let d=new Date();$('todayLabel').textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}).toUpperCase();renderCategories();$('shuffleBtn').onclick=()=>nextTask();$('skipBtn').onclick=()=>nextTask(current?.category==='My tasks'?null:current?.category||null);$('doneBtn').onclick=()=>{if(!current)return;state.done++;(state.history[dayKey(new Date())]??=[]).push({title:current.title,emoji:current.emoji});showToast('That counts. Nice work ✨');nextTask(current.category==='My tasks'?null:current.category)};$('allTasksBtn').onclick=taskPanel;$('tasksNav').onclick=taskPanel;$('logNav').onclick=logPanel;$('remindersNav').onclick=reminderPanel;$('settingsOpen').onclick=reminderPanel;$('dialogClose').onclick=()=>$('panelDialog').close();$('panelDialog').addEventListener('click',e=>{if(e.target===$('panelDialog'))$('panelDialog').close()});save();nextTask();if(state.randomNotificationsConfigured)syncDeviceNotifications(false)});
 
@@ -156,3 +156,55 @@ function groupTasks(){
     title.append(all,text);box.append(title,...mine);list.append(box);refresh();
   }
 }
+
+function weekSummary(){
+  const from=Date.now()-6*864e5,first=dayKey(new Date(from)),counts={};let total=0;
+  for(const [day,items] of Object.entries(state.history))if(day>=first)for(const item of items){
+    if(item.skipped)continue;
+    total++;
+    const task=state.tasks.find(t=>t.title===item.title);
+    if(task){const g=groupFor(task.category);counts[g]=(counts[g]||0)+1}
+  }
+  const best=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+  return `${total} wins in the last 7 days${best?`, mostly ${best}`:''}.`;
+}
+function updateWidget(){
+  if(!Capacitor.isNativePlatform())return;
+  WinInbox.setWidget({tasks:state.tasks.filter(t=>t.active).map(t=>({id:t.id,title:t.title,emoji:t.emoji||'✨'}))}).catch(console.error);
+}
+function addExtras(){
+  const box=document.createElement('div');box.className='reminder-card extras';
+  box.innerHTML=`<h3>This week</h3><p>${weekSummary()}</p>
+    <h3>Reminders</h3><button data-do="pause">Quiet for 1 hour</button><button data-do="resume">Resume</button><button data-do="test">Send test reminder</button>
+    <p>Late or missing? In Android settings, allow Little Wins to use the battery without restrictions.</p>
+    <h3>Backup</h3><textarea rows="3" aria-label="Backup text" placeholder="Paste a backup here to restore"></textarea>
+    <button data-do="copy">Copy backup</button><button data-do="restore">Restore</button>
+    <h3>Share</h3><button data-do="share">Copy app link</button><button data-do="feedback">Copy feedback link</button>
+    <p>Your tasks and log stay on this phone. No account, ads or tracking.</p>`;
+  const area=box.querySelector('textarea'),repo='https://github.com/k-no-wmagic/little-wins';
+  const copy=async(text,message)=>{try{await navigator.clipboard.writeText(text);showToast(message)}catch{area.value=text;area.select();showToast('Select and copy the text in the box')}};
+  const pause=async(until,message)=>{state.pausedUntil=until;save();await syncDeviceNotifications(false);showToast(message)};
+  const actions={
+    pause:()=>pause(Date.now()+36e5,'Quiet for 1 hour'),
+    resume:()=>pause(0,'Reminders resumed'),
+    test:async()=>{
+      if(!Capacitor.isNativePlatform())return showToast('Works in the Android app');
+      if((await LocalNotifications.requestPermissions()).display!=='granted')return showToast('Allow notifications first');
+      await LocalNotifications.schedule({notifications:[{id:799999,title:'Test reminder',body:'Reminders are working.',schedule:{at:new Date(Date.now()+5000)}}]});
+      showToast('Arriving in a few seconds');
+    },
+    copy:()=>copy(JSON.stringify(state),'Backup copied. Save it somewhere safe.'),
+    restore:()=>{
+      let data;try{data=JSON.parse(area.value)}catch{}
+      if(!Array.isArray(data?.tasks)||!data.history)return showToast('That is not a Little Wins backup');
+      if(!area.dataset.sure){area.dataset.sure='1';return showToast('This replaces your data. Tap Restore again.')}
+      Object.assign(state,data);save();location.reload();
+    },
+    share:()=>copy(repo+'/releases/latest','App link copied'),
+    feedback:()=>copy(repo+'/issues','Feedback link copied')
+  };
+  box.onclick=e=>{const action=actions[e.target.dataset.do];if(action)Promise.resolve(action()).catch(console.error)};
+  $('dialogBody').append(box);
+}
+updateWidget();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)updateWidget()});

@@ -30,15 +30,14 @@ jobs:
           test -n "$KEYSTORE" || { echo "Add the DEBUG_KEYSTORE secret first"; exit 1; }
           mkdir -p ~/.android
           echo "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
-      - run: ./gradlew assembleDebug
+      - run: ./gradlew assembleRelease
         working-directory: android
       - name: Sign with my key
         run: |
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
-          "$TOOLS/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android "$APK"
-          "$TOOLS/apksigner" verify --print-certs "$APK"
+          "$TOOLS/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out little-wins.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$TOOLS/apksigner" verify --print-certs little-wins.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: little-wins-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: little-wins-release-apk
+          path: little-wins.apk
